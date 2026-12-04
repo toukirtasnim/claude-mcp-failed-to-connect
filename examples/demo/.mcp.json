@@ -1,0 +1,35 @@
+{
+  "mcpServers": {
+    "demo-crashing": {
+      "args": [
+        "servers/crashing.py"
+      ],
+      "command": "python3"
+    },
+    "demo-good": {
+      "args": [
+        "servers/good.py"
+      ],
+      "command": "python3"
+    },
+    "demo-missing": {
+      "command": "definitely-not-a-real-binary-xyz"
+    },
+    "demo-needs-auth": {
+      "url": "http://127.0.0.1:8931/mcp"
+    },
+    "demo-noisy": {
+      "args": [
+        "servers/polluting.py"
+      ],
+      "command": "python3"
+    },
+    "demo-slow": {
+      "args": [
+        "servers/slow.py",
+        "35"
+      ],
+      "command": "python3"
+    }
+  }
+}
