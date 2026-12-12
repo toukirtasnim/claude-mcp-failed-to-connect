@@ -3,9 +3,7 @@
 
 Usage: ./mcp-failed-to-connect check [CONFIG]
 
-Note: git does not preserve this file's executable bit when pushed via the
-API, so run it as `python3 mcp-failed-to-connect ...` or `chmod +x` it
-after cloning.
+Run it as `python3 mcp-failed-to-connect ...` — no install step.
 """
 import os
 import sys

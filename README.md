@@ -4,6 +4,13 @@ You added an MCP server, `claude mcp list` says **✘ Failed to connect**, and n
 
 This tool checks each of your MCP servers layer by layer and prints one line per server: `CONNECTED`, or `FAILED` with the failing layer and the exact fix command. One command, no setup — you get the answer in under 5 minutes.
 
+[![tests](https://github.com/toukirtasnim/claude-mcp-failed-to-connect/actions/workflows/test.yml/badge.svg)](https://github.com/toukirtasnim/claude-mcp-failed-to-connect/actions/workflows/test.yml)
+
+![mcp-failed-to-connect demo output: demo-good CONNECTED, demo-missing FAILED at Spawn with ENOENT, demo-noisy FAILED at Handshake for stdout pollution, demo-needs-auth HTTP 401, demo-slow timed out after 30 seconds](assets/claude-mcp-failed-to-connect.svg)
+
+**Before:** `claude mcp list` says ✘ Failed to connect, and you guess which part broke.
+**After:** one line per server naming the failing layer — Config, Spawn, Env, Handshake, Tools, or Claude-side status — with the exact fix command.
+
 ```text
 $ python3 mcp-failed-to-connect check examples/demo/.mcp.json
 ✘ demo-crashing FAILED — Spawn: server exited immediately (exit code 1) before handshake — Fix: run 'python3 /tmp/mcp-verify/claude-mcp-failed-to-connect/examples/demo/servers/crashing.py' in a terminal and read its error output (exit code 1), fix the startup error, then re-run this check
@@ -23,14 +30,20 @@ Nothing to install. Python 3.9 or newer, standard library only — no `npm`, no 
 ```bash
 git clone https://github.com/toukirtasnim/claude-mcp-failed-to-connect.git
 cd claude-mcp-failed-to-connect
-chmod +x mcp-failed-to-connect
+python3 mcp-failed-to-connect check examples/demo/.mcp.json --server demo-good
 ```
-
-If the executable bit is lost in your checkout, run it as `python3 mcp-failed-to-connect ...` instead — every command in this README works that way.
 
 ## Try the demo
 
-One command, no setup. The demo library has one good server and five broken ones, each broken in a different way. The full one-command demo starts its own HTTP server (via `demo-good`) so the auth demo works:
+Fast version first — 3 of the 6 demo servers in a few seconds:
+
+```bash
+sh examples/demo.sh
+```
+
+Expected: `demo-good` CONNECTED (exit 0), `demo-missing` FAILED at Spawn (exit 1), `demo-noisy` FAILED at Handshake (exit 1).
+
+The full demo library has one good server and five broken ones, each broken in a different way. The full one-command demo starts its own HTTP server (via `demo-good`) so the auth demo works:
 
 ```bash
 python3 mcp-failed-to-connect check examples/demo/.mcp.json
@@ -155,6 +168,19 @@ A failed server adds the layer, the exact error, and the fix (real output from t
 - **No remote execution beyond the handshake probe.** For SSE / streamable-HTTP servers it sends only `initialize` + `tools/list` and stops. It never calls a tool, never sends a prompt, never runs remote code. Stdio servers are spawned only with the exact command you configured.
 - No MCP server implementation, no MCP Inspector-style interactive UI, no server management (`claude mcp add` already does that), no monitoring daemon, no Node dependency.
 
+## Troubleshooting
+
+Problems with the tool itself, not your servers:
+
+| Symptom | Cause | Fix |
+|---|---|---|
+| Exit 2, no config found / `no servers found` | Auto-discovery found no servers in `.mcp.json`, `~/.claude.json`, or `~/.claude/settings.json` | Pass a config explicitly: `python3 mcp-failed-to-connect check .mcp.json` |
+| Exit 2, config is not valid JSON | The file you named has a JSON syntax error | Fix the JSON at the position the error names, then re-run |
+| Exit 2, unknown `--server` name | The name is not in the config being checked | Check the spelling against the config, or drop `--server` to check every server |
+| Demo `demo-needs-auth` reports `CONNECTION_CLOSED` instead of HTTP 401 | Its HTTP server isn't running — checking it on its own needs the server up first | Start `python3 examples/demo/servers/http-auth.py` in a second terminal, or run the full demo, which starts it via `demo-good` |
+| The full demo takes ~30 seconds | `demo-slow` sleeps 35 seconds, past the 30-second timeout — the wait is the test | Use `sh examples/demo.sh` for the fast 3-server subset, or `--timeout 2` to fail slow servers sooner |
+| It says CONNECTED but Claude Code still shows Failed to connect | Claude's own status is likely stale (layer 6 reports it when present) | Fix the cause layer 6 names, then restart Claude Code so it re-reads the server |
+
 ## FAQ
 
 **What does "Failed to connect" mean?**
@@ -209,6 +235,16 @@ mcp_failed_to_connect/
 tests/                         # 85 tests (unittest) + fixtures
 examples/demo/                 # demo library: 1 good + 5 broken servers
 ```
+
+## More from this series
+
+Other Claude Code diagnosers by the same author — each takes one exact error
+message and returns the failing layer and the fix:
+
+- [claude-hook-doctor](https://github.com/toukirtasnim/claude-hook-doctor) — a hook that doesn't fire: Loaded, Event, Matcher, or Handler — which layer failed, and the fix.
+- [claude-prompt-too-long](https://github.com/toukirtasnim/claude-prompt-too-long) — "Prompt is too long": which of the 8 variants you hit, and what filled the context window.
+- [claude-skill-doctor](https://github.com/toukirtasnim/claude-skill-doctor) — a Claude skill that won't trigger or load, diagnosed layer by layer.
+- [claude-unknown-skill](https://github.com/toukirtasnim/claude-unknown-skill) — "Unknown skill" errors: why Claude Code can't see the skill you installed.
 
 ## License
 
